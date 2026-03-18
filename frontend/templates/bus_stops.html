@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Bus Stops — Smart PMPML</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --orange:#F15A22; --dark:#111318; --card:#1A1D24; --border:#2A2D35; --muted:#8891A4; --white:#F0F2F7; }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background:var(--dark); color:var(--white); font-family:'DM Sans',sans-serif; min-height:100vh; }
+    nav { display:flex; align-items:center; justify-content:space-between; padding:1.2rem 2rem; border-bottom:1px solid var(--border); }
+    .logo { font-family:'Syne',sans-serif; font-size:1.25rem; font-weight:800; text-decoration:none; color:inherit; }
+    .logo span { color:var(--orange); }
+    .back { color:var(--muted); text-decoration:none; font-size:.9rem; }
+    .container { max-width:800px; margin:0 auto; padding:3rem 2rem; }
+    h1 { font-family:'Syne',sans-serif; font-size:2rem; font-weight:800; margin-bottom:.5rem; }
+    h1 span { color:var(--orange); }
+    .sub { color:var(--muted); margin-bottom:.8rem; }
+    .search-bar { width:100%; background:var(--card); border:1px solid var(--border); color:var(--white); border-radius:10px; padding:.85rem 1rem; font-size:.95rem; font-family:'DM Sans',sans-serif; outline:none; margin-bottom:2rem; transition:border-color .2s; }
+    .search-bar:focus { border-color:var(--orange); }
+    .stops-grid { display:flex; flex-wrap:wrap; gap:.6rem; }
+    .stop-chip { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:.4rem 1rem; font-size:.88rem; color:var(--white); transition:all .2s; cursor:default; }
+    .stop-chip:hover { border-color:var(--orange); color:var(--orange); background:rgba(241,90,34,.1); }
+    .count { color:var(--muted); font-size:.85rem; margin-bottom:1.5rem; }
+  </style>
+</head>
+<body>
+<nav>
+  <a href="/" class="logo">PMPML <span>Smart</span></a>
+  <a href="/" class="back">← Back</a>
+</nav>
+<div class="container">
+  <h1>All Bus <span>Stops</span></h1>
+  <p class="sub">Every stop across the PMPML network, sorted alphabetically.</p>
+  <input type="text" class="search-bar" placeholder="🔍 Search stops..." oninput="filterStops(this.value)" />
+  <p class="count" id="count">Loading...</p>
+  <div class="stops-grid" id="stops-grid"></div>
+</div>
+<script>
+let allStops = [];
+async function loadStops() {
+  const res = await fetch('/api/stops');
+  allStops = await res.json();
+  renderStops(allStops);
+}
+function renderStops(stops) {
+  document.getElementById('count').textContent = `${stops.length} stops found`;
+  document.getElementById('stops-grid').innerHTML = stops.map(s => `<span class="stop-chip">🚏 ${s}</span>`).join('');
+}
+function filterStops(q) {
+  renderStops(allStops.filter(s => s.toLowerCase().includes(q.toLowerCase())));
+}
+loadStops();
+</script>
+</body>
+</html>

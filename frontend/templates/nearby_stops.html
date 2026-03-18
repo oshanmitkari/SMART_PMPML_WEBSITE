@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Nearby Stops — Smart PMPML</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --orange:#F15A22; --dark:#111318; --card:#1A1D24; --border:#2A2D35; --muted:#8891A4; --white:#F0F2F7; }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background:var(--dark); color:var(--white); font-family:'DM Sans',sans-serif; min-height:100vh; }
+    nav { display:flex; align-items:center; justify-content:space-between; padding:1.2rem 2rem; border-bottom:1px solid var(--border); }
+    .logo { font-family:'Syne',sans-serif; font-size:1.25rem; font-weight:800; text-decoration:none; color:inherit; }
+    .logo span { color:var(--orange); }
+    .back { color:var(--muted); text-decoration:none; font-size:.9rem; }
+    .container { max-width:800px; margin:0 auto; padding:3rem 2rem; }
+    h1 { font-family:'Syne',sans-serif; font-size:2rem; font-weight:800; margin-bottom:.5rem; }
+    h1 span { color:var(--orange); }
+    .sub { color:var(--muted); margin-bottom:2rem; }
+    button { background:var(--orange); color:#fff; border:none; border-radius:10px; padding:.9rem 2rem; font-size:1rem; font-family:'DM Sans',sans-serif; font-weight:600; cursor:pointer; width:100%; margin-bottom:2rem; transition:opacity .2s; }
+    button:hover { opacity:.85; }
+    .location-info { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:1rem; margin-bottom:2rem; text-align:center; color:var(--muted); font-size:.9rem; }
+    .stops-list { display:grid; gap:1rem; }
+    .stop-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:1.5rem; transition:all .3s; }
+    .stop-card:hover { transform:translateY(-2px); border-color:var(--orange); box-shadow:0 4px 16px rgba(241,90,34,.1); }
+    .stop-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:.8rem; }
+    .stop-name { font-family:'Syne',sans-serif; font-size:1.2rem; font-weight:700; }
+    .distance-badge { background:rgba(241,90,34,.1); border:1px solid rgba(241,90,34,.3); color:var(--orange); padding:.3rem .8rem; border-radius:20px; font-size:.8rem; font-weight:600; }
+    .buses-info { color:var(--muted); font-size:.85rem; margin-top:.5rem; }
+    .buses-info strong { color:var(--white); }
+    .empty { color:var(--muted); text-align:center; padding:2rem; }
+  </style>
+</head>
+<body>
+<nav>
+  <a href="/" class="logo">PMPML <span>Smart</span></a>
+  <a href="/" class="back">← Back</a>
+</nav>
+<div class="container">
+  <h1>Nearby <span>Stops</span></h1>
+  <p class="sub">Find bus stops near your current location using GPS.</p>
+
+  <button onclick="findNearbyStops()">📌 Find Nearby Stops</button>
+
+  <div class="location-info" id="location-info" style="display:none;"></div>
+
+  <div class="stops-list" id="stops-list"></div>
+</div>
+
+<script>
+// Sample stop coordinates (in a real app, these would come from the database)
+const stopCoordinates = {
+  "Shivajinagar": { lat: 18.5304, lng: 73.8442 },
+  "Swargate": { lat: 18.5018, lng: 73.8636 },
+  "Hadapsar": { lat: 18.5089, lng: 73.9260 },
+  "Pune Station": { lat: 18.5287, lng: 73.8742 },
+  "Deccan": { lat: 18.5167, lng: 73.8389 },
+  "Kothrud": { lat: 18.5074, lng: 73.8077 },
+  "Katraj": { lat: 18.4486, lng: 73.8594 },
+  "Aundh": { lat: 18.5593, lng: 73.8078 },
+  "Pimpri": { lat: 18.6298, lng: 73.8131 },
+  "Wakad": { lat: 18.5978, lng: 73.7644 },
+  "Hinjewadi": { lat: 18.5912, lng: 73.7389 },
+  "Khadki": { lat: 18.5642, lng: 73.8497 },
+  "Sangamwadi": { lat: 18.5362, lng: 73.8753 },
+  "Yerwada": { lat: 18.5562, lng: 73.8822 },
+  "Kalyani Nagar": { lat: 18.5489, lng: 73.9028 },
+  "Mundhwa": { lat: 18.5362, lng: 73.9197 },
+  "Marketyard": { lat: 18.4978, lng: 73.8689 },
+  "Kondhwa": { lat: 18.4689, lng: 73.8856 },
+  "Baner": { lat: 18.5593, lng: 73.7850 },
+  "Pashan": { lat: 18.5367, lng: 73.8050 }
+};
+
+function calculateDistance(lat1, lon1, lat2, lon2) {
+  const R = 6371; // Earth's radius in km
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+            Math.sin(dLon/2) * Math.sin(dLon/2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return R * c;
+}
+
+async function findNearbyStops() {
+  const locationInfo = document.getElementById('location-info');
+  const stopsList = document.getElementById('stops-list');
+  
+  stopsList.innerHTML = '<p class="empty">Getting your location...</p>';
+  
+  if (!navigator.geolocation) {
+    stopsList.innerHTML = '<p class="empty">Geolocation is not supported by your browser.</p>';
+    return;
+  }
+  
+  navigator.geolocation.getCurrentPosition(async (position) => {
+    const userLat = position.coords.latitude;
+    const userLng = position.coords.longitude;
+    
+    locationInfo.style.display = 'block';
+    locationInfo.innerHTML = `📍 Your location: ${userLat.toFixed(4)}, ${userLng.toFixed(4)}`;
+    
+    // Calculate distances to all stops
+    const stopsWithDistance = Object.entries(stopCoordinates).map(([name, coords]) => ({
+      name,
+      distance: calculateDistance(userLat, userLng, coords.lat, coords.lng)
+    })).sort((a, b) => a.distance - b.distance).slice(0, 10);
+    
+    // Get routes for each stop
+    const res = await fetch('/api/routes');
+    const routes = await res.json();
+    
+    stopsList.innerHTML = stopsWithDistance.map(stop => {
+      const busesAtStop = routes.filter(r => 
+        r.stops.some(s => s.toLowerCase() === stop.name.toLowerCase())
+      ).map(r => r.bus_number);
+      
+      return `
+        <div class="stop-card">
+          <div class="stop-header">
+            <div class="stop-name">🚏 ${stop.name}</div>
+            <div class="distance-badge">${stop.distance.toFixed(2)} km</div>
+          </div>
+          <div class="buses-info">
+            <strong>${busesAtStop.length}</strong> bus(es): ${busesAtStop.join(', ') || 'No buses'}
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+  }, (error) => {
+    stopsList.innerHTML = '<p class="empty">Unable to get your location. Please enable location services.</p>';
+  });
+}
+</script>
+</body>
+</html>
+

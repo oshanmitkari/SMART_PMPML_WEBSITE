@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Reports - Admin Panel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --orange: #F15A22;
+            --dark: #111318;
+            --card: #1A1D24;
+            --border: #2A2D34;
+        }
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--dark);
+            color: #fff;
+            min-height: 100vh;
+        }
+        .navbar {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .navbar h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: 24px;
+            color: var(--orange);
+        }
+        .btn-back {
+            padding: 8px 16px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: #fff;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 14px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+        h2 {
+            font-size: 28px;
+            margin-bottom: 24px;
+        }
+        .tabs {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 24px;
+            border-bottom: 1px solid var(--border);
+        }
+        .tab {
+            padding: 12px 24px;
+            background: none;
+            border: none;
+            color: #888;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s;
+        }
+        .tab.active {
+            color: var(--orange);
+            border-bottom-color: var(--orange);
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .reports-grid {
+            display: grid;
+            gap: 20px;
+        }
+        .report-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            display: grid;
+            grid-template-columns: 200px 1fr;
+            gap: 24px;
+        }
+        .report-image {
+            width: 200px;
+            height: 200px;
+            border-radius: 8px;
+            object-fit: cover;
+            background: var(--dark);
+        }
+        .report-details h3 {
+            color: var(--orange);
+            margin-bottom: 12px;
+        }
+        .report-details p {
+            color: #ccc;
+            margin-bottom: 8px;
+        }
+        .report-details .date {
+            color: #888;
+            font-size: 14px;
+        }
+        .no-image {
+            width: 200px;
+            height: 200px;
+            background: var(--dark);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+            font-size: 48px;
+        }
+        .complaint-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+        }
+        .complaint-card h3 {
+            color: var(--orange);
+            margin-bottom: 12px;
+        }
+        .complaint-card p {
+            color: #ccc;
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <h1>📋 View All Reports</h1>
+        <a href="/admin/dashboard" class="btn-back">← Back to Dashboard</a>
+    </nav>
+
+    <div class="container">
+        <h2>Reports & Complaints</h2>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('damage')">Damage Reports</button>
+            <button class="tab" onclick="showTab('delay')">Delay Complaints</button>
+        </div>
+
+        <div id="damage-tab" class="tab-content active">
+            <div class="reports-grid" id="damage-reports"></div>
+        </div>
+
+        <div id="delay-tab" class="tab-content">
+            <div class="reports-grid" id="delay-complaints"></div>
+        </div>
+    </div>
+
+    <script>
+        function showTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tab + '-tab').classList.add('active');
+        }
+
+        async function loadDamageReports() {
+            const response = await fetch('/api/damage-reports');
+            const reports = await response.json();
+            const container = document.getElementById('damage-reports');
+            
+            if (reports.length === 0) {
+                container.innerHTML = '<p style="color: #888;">No damage reports found.</p>';
+                return;
+            }
+            
+            container.innerHTML = reports.map(report => `
+                <div class="report-card">
+                    ${report.image_filename ? 
+                        `<img src="/static/uploads/${report.image_filename}" class="report-image" alt="Damage photo">` :
+                        `<div class="no-image">📷</div>`
+                    }
+                    <div class="report-details">
+                        <h3>Bus #${report.bus_number}</h3>
+                        <p><strong>Description:</strong> ${report.description}</p>
+                        <p class="date">📅 ${new Date(report.submitted_at).toLocaleString()}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function loadDelayComplaints() {
+            const response = await fetch('/api/delay-complaints');
+            const complaints = await response.json();
+            const container = document.getElementById('delay-complaints');
+            
+            if (complaints.length === 0) {
+                container.innerHTML = '<p style="color: #888;">No delay complaints found.</p>';
+                return;
+            }
+            
+            container.innerHTML = complaints.map(complaint => `
+                <div class="complaint-card">
+                    <h3>Bus #${complaint.bus_number}</h3>
+                    <p><strong>Stop:</strong> ${complaint.stop_name}</p>
+                    <p><strong>Delay:</strong> ${complaint.delay_time} minutes</p>
+                    <p><strong>Comment:</strong> ${complaint.comment || 'N/A'}</p>
+                    <p class="date">📅 ${new Date(complaint.submitted_at).toLocaleString()}</p>
+                </div>
+            `).join('');
+        }
+
+        loadDamageReports();
+        loadDelayComplaints();
+    </script>
+</body>
+</html>
+

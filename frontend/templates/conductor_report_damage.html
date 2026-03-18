@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Report Damage - Conductor Panel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --orange: #F15A22;
+            --dark: #111318;
+            --card: #1A1D24;
+            --border: #2A2D34;
+        }
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--dark);
+            color: #fff;
+            min-height: 100vh;
+        }
+        .navbar {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .navbar h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: 24px;
+            color: var(--orange);
+        }
+        .btn-back {
+            padding: 8px 16px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: #fff;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 14px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+        .report-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 32px;
+        }
+        h2 {
+            font-size: 28px;
+            margin-bottom: 24px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #ccc;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            background: var(--dark);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 16px;
+            font-family: 'DM Sans', sans-serif;
+        }
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: var(--orange);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .success {
+            margin-top: 20px;
+            padding: 16px;
+            background: rgba(0, 255, 0, 0.1);
+            border: 1px solid rgba(0, 255, 0, 0.3);
+            color: #0f0;
+            border-radius: 8px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <h1>⚠️ Report Damage</h1>
+        <a href="/conductor/dashboard" class="btn-back">← Back to Dashboard</a>
+    </nav>
+
+    <div class="container">
+        <div class="report-card">
+            <h2>Report Bus Damage</h2>
+            
+            <form id="damage-form">
+                <div class="form-group">
+                    <label for="bus-number">Bus Number</label>
+                    <input type="text" id="bus-number" name="bus_number" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea id="description" name="description" placeholder="Describe the damage..." required></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="photo">Upload Photo (Optional)</label>
+                    <input type="file" id="photo" name="photo" accept="image/*">
+                </div>
+                
+                <button type="submit" class="btn">Submit Report</button>
+            </form>
+
+            <div id="success-msg" class="success"></div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('damage-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = new FormData();
+            formData.append('bus_number', document.getElementById('bus-number').value);
+            formData.append('description', document.getElementById('description').value);
+            
+            const photoInput = document.getElementById('photo');
+            if (photoInput.files.length > 0) {
+                formData.append('photo', photoInput.files[0]);
+            }
+            
+            try {
+                const response = await fetch('/api/damage-reports', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    const successMsg = document.getElementById('success-msg');
+                    successMsg.textContent = '✅ Damage report submitted successfully!';
+                    successMsg.style.display = 'block';
+                    
+                    document.getElementById('damage-form').reset();
+                    
+                    setTimeout(() => {
+                        successMsg.style.display = 'none';
+                    }, 3000);
+                }
+            } catch (error) {
+                alert('Error submitting report. Please try again.');
+            }
+        });
+    </script>
+</body>
+</html>
+

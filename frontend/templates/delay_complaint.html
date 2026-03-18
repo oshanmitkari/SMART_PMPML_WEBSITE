@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Delay Complaint — Smart PMPML</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --orange:#F15A22; --dark:#111318; --card:#1A1D24; --border:#2A2D35; --muted:#8891A4; --white:#F0F2F7; }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background:var(--dark); color:var(--white); font-family:'DM Sans',sans-serif; min-height:100vh; }
+    nav { display:flex; align-items:center; justify-content:space-between; padding:1.2rem 2rem; border-bottom:1px solid var(--border); }
+    .logo { font-family:'Syne',sans-serif; font-size:1.25rem; font-weight:800; text-decoration:none; color:inherit; }
+    .logo span { color:var(--orange); }
+    .back { color:var(--muted); text-decoration:none; font-size:.9rem; }
+    .container { max-width:600px; margin:0 auto; padding:3rem 2rem; }
+    h1 { font-family:'Syne',sans-serif; font-size:2rem; font-weight:800; margin-bottom:.5rem; }
+    h1 span { color:var(--orange); }
+    .sub { color:var(--muted); margin-bottom:2rem; }
+    .form-group { margin-bottom:1.2rem; }
+    label { display:block; font-size:.8rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:.4rem; }
+    input, textarea, select { width:100%; background:var(--card); border:1px solid var(--border); color:var(--white); border-radius:10px; padding:.85rem 1rem; font-size:.95rem; font-family:'DM Sans',sans-serif; outline:none; transition:border-color .2s; }
+    input:focus, textarea:focus, select:focus { border-color:var(--orange); }
+    select option { background:var(--dark); }
+    textarea { resize:vertical; min-height:80px; }
+    button { background:var(--orange); color:#fff; border:none; border-radius:10px; padding:.9rem 2rem; font-size:1rem; font-family:'DM Sans',sans-serif; font-weight:600; cursor:pointer; width:100%; margin-top:.5rem; transition:opacity .2s; }
+    button:hover { opacity:.85; }
+    .success { background:#1e2a1e; border:1px solid #2d5a2d; color:#7ecf7e; border-radius:10px; padding:1rem; text-align:center; display:none; margin-top:1rem; }
+    .error { background:#2a1e1e; border:1px solid #5a2d2d; color:#cf7e7e; border-radius:10px; padding:1rem; text-align:center; display:none; margin-top:1rem; }
+  </style>
+</head>
+<body>
+<nav>
+  <a href="/" class="logo">PMPML <span>Smart</span></a>
+  <a href="/" class="back">← Back</a>
+</nav>
+<div class="container">
+  <h1>Delay <span>Complaint</span></h1>
+  <p class="sub">Bus running late? Let us know so we can improve the service.</p>
+
+  <div class="form-group">
+    <label>Bus Number</label>
+    <input type="text" id="bus_number" placeholder="e.g. 4" />
+  </div>
+  <div class="form-group">
+    <label>Stop Name</label>
+    <input type="text" id="stop_name" placeholder="e.g. Shivajinagar" />
+  </div>
+  <div class="form-group">
+    <label>Delay Time</label>
+    <select id="delay_time">
+      <option value="">Select delay</option>
+      <option>5–10 minutes</option>
+      <option>10–20 minutes</option>
+      <option>20–30 minutes</option>
+      <option>More than 30 minutes</option>
+      <option>Bus did not arrive</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label>Additional Comments</label>
+    <textarea id="comment" placeholder="Any extra details..."></textarea>
+  </div>
+  <button onclick="submitComplaint()">Submit Complaint</button>
+  <div class="success" id="success">✅ Complaint submitted! We'll look into it.</div>
+  <div class="error" id="error">❌ Please fill in all required fields.</div>
+</div>
+<script>
+async function submitComplaint() {
+  const bus = document.getElementById('bus_number').value.trim();
+  const stop = document.getElementById('stop_name').value.trim();
+  const delay = document.getElementById('delay_time').value;
+  const comment = document.getElementById('comment').value.trim();
+  document.getElementById('success').style.display='none';
+  document.getElementById('error').style.display='none';
+  if (!bus || !stop || !delay) { document.getElementById('error').style.display='block'; return; }
+  const res = await fetch('/api/delay-complaints', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ bus_number:bus, stop_name:stop, delay_time:delay, comment })
+  });
+  if (res.ok) {
+    document.getElementById('success').style.display='block';
+    ['bus_number','stop_name','delay_time','comment'].forEach(id => document.getElementById(id).value='');
+  }
+}
+</script>
+</body>
+</html>

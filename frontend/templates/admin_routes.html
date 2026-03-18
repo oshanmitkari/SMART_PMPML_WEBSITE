@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Routes - Admin Panel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --orange: #F15A22;
+            --dark: #111318;
+            --card: #1A1D24;
+            --border: #2A2D34;
+        }
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--dark);
+            color: #fff;
+            min-height: 100vh;
+        }
+        .navbar {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .navbar h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: 24px;
+            color: var(--orange);
+        }
+        .btn-back {
+            padding: 8px 16px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: #fff;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 14px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+        h2 {
+            font-size: 28px;
+            margin-bottom: 24px;
+        }
+        .routes-grid {
+            display: grid;
+            gap: 16px;
+        }
+        .route-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .route-card h3 {
+            color: var(--orange);
+            margin-bottom: 12px;
+        }
+        .route-card p {
+            color: #ccc;
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: rgba(241, 90, 34, 0.2);
+            border: 1px solid var(--orange);
+            border-radius: 12px;
+            font-size: 12px;
+            color: var(--orange);
+            margin-right: 8px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <h1>🗺️ Manage Routes</h1>
+        <a href="/admin/dashboard" class="btn-back">← Back to Dashboard</a>
+    </nav>
+
+    <div class="container">
+        <h2>All Bus Routes</h2>
+        <div class="routes-grid" id="routes-container"></div>
+    </div>
+
+    <script>
+        async function loadRoutes() {
+            const response = await fetch('/api/routes');
+            const routes = await response.json();
+            const container = document.getElementById('routes-container');
+            
+            container.innerHTML = routes.map(route => `
+                <div class="route-card">
+                    <h3>Bus ${route.bus_number} - ${route.route_name}</h3>
+                    <p><strong>Route:</strong> ${route.source} → ${route.destination}</p>
+                    <p><strong>Distance:</strong> ${route.distance_km} km</p>
+                    <p><strong>Timings:</strong> ${route.first_bus} - ${route.last_bus}</p>
+                    <p><strong>Frequency:</strong> Every ${route.frequency_mins} minutes</p>
+                    <p><span class="badge">${route.bus_type}</span></p>
+                </div>
+            `).join('');
+        }
+
+        loadRoutes();
+    </script>
+</body>
+</html>
+

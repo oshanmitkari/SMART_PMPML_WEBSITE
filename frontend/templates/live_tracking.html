@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Live Tracking — Smart PMPML</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --orange:#F15A22; --dark:#111318; --card:#1A1D24; --border:#2A2D35; --muted:#8891A4; --white:#F0F2F7; }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background:var(--dark); color:var(--white); font-family:'DM Sans',sans-serif; min-height:100vh; }
+    nav { display:flex; align-items:center; justify-content:space-between; padding:1.2rem 2rem; border-bottom:1px solid var(--border); }
+    .logo { font-family:'Syne',sans-serif; font-size:1.25rem; font-weight:800; text-decoration:none; color:inherit; }
+    .logo span { color:var(--orange); }
+    .back { color:var(--muted); text-decoration:none; font-size:.9rem; }
+    .container { max-width:800px; margin:0 auto; padding:3rem 2rem; }
+    h1 { font-family:'Syne',sans-serif; font-size:2rem; font-weight:800; margin-bottom:.5rem; }
+    h1 span { color:var(--orange); }
+    .sub { color:var(--muted); margin-bottom:2rem; }
+    .search-box { display:flex; gap:1rem; margin-bottom:2rem; }
+    input { flex:1; background:var(--card); border:1px solid var(--border); color:var(--white); border-radius:10px; padding:.85rem 1rem; font-size:.95rem; font-family:'DM Sans',sans-serif; outline:none; transition:border-color .2s; }
+    input:focus { border-color:var(--orange); }
+    button { background:var(--orange); color:#fff; border:none; border-radius:10px; padding:.85rem 2rem; font-size:.95rem; font-family:'DM Sans',sans-serif; font-weight:600; cursor:pointer; transition:opacity .2s; }
+    button:hover { opacity:.85; }
+    .tracking-card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:2rem; display:none; }
+    .tracking-card.show { display:block; animation:slideIn .3s ease; }
+    @keyframes slideIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+    .bus-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; padding-bottom:1.5rem; border-bottom:1px solid var(--border); }
+    .bus-number { font-family:'Syne',sans-serif; font-size:2rem; font-weight:800; color:var(--orange); }
+    .bus-type { background:rgba(46,213,115,.1); border:1px solid rgba(46,213,115,.3); color:#2ed573; padding:.4rem 1rem; border-radius:20px; font-size:.85rem; font-weight:600; }
+    .bus-type.electric { background:rgba(52,152,219,.1); border-color:rgba(52,152,219,.3); color:#3498db; }
+    .status-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:1rem; margin-bottom:1.5rem; }
+    .status-item { background:rgba(241,90,34,.05); border:1px solid rgba(241,90,34,.2); border-radius:10px; padding:1rem; text-align:center; }
+    .status-label { font-size:.75rem; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:.3rem; }
+    .status-value { font-size:1.3rem; font-weight:700; color:var(--white); }
+    .route-name { font-size:1.1rem; font-weight:600; margin-bottom:1rem; }
+    .stops-info { background:rgba(255,255,255,.02); border-radius:10px; padding:1.2rem; }
+    .stops-info h3 { font-size:.9rem; color:var(--muted); margin-bottom:.8rem; }
+    .stop-item { display:flex; align-items:center; gap:.8rem; padding:.6rem 0; }
+    .stop-dot { width:12px; height:12px; border-radius:50%; background:var(--muted); }
+    .stop-dot.current { background:var(--orange); box-shadow:0 0 12px var(--orange); animation:pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity:1; } 50% { opacity:.5; } }
+    .stop-name { font-size:.95rem; }
+    .stop-name.current { font-weight:700; color:var(--orange); }
+    .refresh-btn { background:rgba(241,90,34,.1); color:var(--orange); border:1px solid rgba(241,90,34,.3); margin-top:1.5rem; width:100%; }
+    .empty { color:var(--muted); text-align:center; padding:2rem; }
+  </style>
+</head>
+<body>
+<nav>
+  <a href="/" class="logo">PMPML <span>Smart</span></a>
+  <a href="/" class="back">← Back</a>
+</nav>
+<div class="container">
+  <h1>Live <span>Tracking</span></h1>
+  <p class="sub">Track your bus in real-time. Enter the bus number to see live location and ETA.</p>
+  
+  <div class="search-box">
+    <input type="text" id="bus_number" placeholder="Enter bus number (e.g., 4, 105, 50)" />
+    <button onclick="trackBus()">📍 Track Bus</button>
+  </div>
+
+  <div class="tracking-card" id="tracking-card"></div>
+</div>
+
+<script>
+let trackingInterval = null;
+
+async function trackBus() {
+  const busNumber = document.getElementById('bus_number').value.trim();
+  const card = document.getElementById('tracking-card');
+  
+  if (!busNumber) {
+    card.innerHTML = '<p class="empty">Please enter a bus number.</p>';
+    card.classList.add('show');
+    return;
+  }
+  
+  card.innerHTML = '<p class="empty">Tracking bus...</p>';
+  card.classList.add('show');
+  
+  try {
+    const res = await fetch(`/api/live-tracking/${busNumber}`);
+    const data = await res.json();
+    
+    if (res.ok) {
+      displayTracking(data);
+      // Auto-refresh every 10 seconds
+      if (trackingInterval) clearInterval(trackingInterval);
+      trackingInterval = setInterval(() => trackBus(), 10000);
+    } else {
+      card.innerHTML = `<p class="empty">${data.error || 'Bus not found'}</p>`;
+    }
+  } catch(e) {
+    card.innerHTML = '<p class="empty">Error connecting to server.</p>';
+  }
+}
+
+function displayTracking(data) {
+  const card = document.getElementById('tracking-card');
+  const busTypeClass = data.bus_type === 'Electric' ? 'electric' : '';
+  
+  card.innerHTML = `
+    <div class="bus-header">
+      <div class="bus-number">🚌 Bus ${data.bus_number}</div>
+      <div class="bus-type ${busTypeClass}">${data.bus_type}</div>
+    </div>
+    
+    <div class="route-name">${data.route_name}</div>
+    
+    <div class="status-grid">
+      <div class="status-item">
+        <div class="status-label">Current Stop</div>
+        <div class="status-value">${data.current_stop}</div>
+      </div>
+      <div class="status-item">
+        <div class="status-label">Next Stop</div>
+        <div class="status-value">${data.next_stop}</div>
+      </div>
+      <div class="status-item">
+        <div class="status-label">ETA</div>
+        <div class="status-value">${data.eta_minutes} min</div>
+      </div>
+      <div class="status-item">
+        <div class="status-label">Occupancy</div>
+        <div class="status-value">${data.occupancy}</div>
+      </div>
+    </div>
+    
+    <div class="stops-info">
+      <h3>📍 Stops Remaining: ${data.stops_remaining}</h3>
+    </div>
+    
+    <button class="refresh-btn" onclick="trackBus()">🔄 Refresh Location</button>
+  `;
+}
+
+document.addEventListener('keydown', e => { if(e.key==='Enter') trackBus(); });
+
+// Cleanup on page unload
+window.addEventListener('beforeunload', () => {
+  if (trackingInterval) clearInterval(trackingInterval);
+});
+</script>
+</body>
+</html>
+

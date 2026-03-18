@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Trip Planner — Smart PMPML</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --orange:#F15A22; --dark:#111318; --card:#1A1D24; --border:#2A2D35; --muted:#8891A4; --white:#F0F2F7; }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background:var(--dark); color:var(--white); font-family:'DM Sans',sans-serif; min-height:100vh; }
+    nav { display:flex; align-items:center; justify-content:space-between; padding:1.2rem 2rem; border-bottom:1px solid var(--border); }
+    .logo { font-family:'Syne',sans-serif; font-size:1.25rem; font-weight:800; text-decoration:none; color:inherit; }
+    .logo span { color:var(--orange); }
+    .back { color:var(--muted); text-decoration:none; font-size:.9rem; }
+    .container { max-width:800px; margin:0 auto; padding:3rem 2rem; }
+    h1 { font-family:'Syne',sans-serif; font-size:2rem; font-weight:800; margin-bottom:.5rem; }
+    h1 span { color:var(--orange); }
+    .sub { color:var(--muted); margin-bottom:2rem; }
+    .form-group { margin-bottom:1.2rem; }
+    label { display:block; font-size:.875rem; font-weight:600; margin-bottom:.4rem; color:var(--muted); letter-spacing:.05em; text-transform:uppercase; }
+    input { width:100%; background:var(--card); border:1px solid var(--border); color:var(--white); border-radius:10px; padding:.85rem 1rem; font-size:.95rem; font-family:'DM Sans',sans-serif; outline:none; transition:border-color .2s; }
+    input:focus { border-color:var(--orange); }
+    button { background:var(--orange); color:#fff; border:none; border-radius:10px; padding:.9rem 2rem; font-size:1rem; font-family:'DM Sans',sans-serif; font-weight:600; cursor:pointer; width:100%; margin-top:.5rem; transition:opacity .2s; }
+    button:hover { opacity:.85; }
+    .results { margin-top:2.5rem; }
+    .results h2 { font-family:'Syne',sans-serif; margin-bottom:1rem; font-size:1.2rem; }
+    .trip-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:1.5rem; margin-bottom:1rem; }
+    .trip-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem; }
+    .trip-type { background:rgba(46,213,115,.1); border:1px solid rgba(46,213,115,.3); color:#2ed573; padding:.3rem .8rem; border-radius:20px; font-size:.8rem; font-weight:600; }
+    .trip-stats { display:flex; gap:1.5rem; margin-bottom:1rem; font-size:.85rem; color:var(--muted); }
+    .trip-stats span { display:flex; align-items:center; gap:.3rem; }
+    .route-details { background:rgba(241,90,34,.05); border:1px solid rgba(241,90,34,.2); border-radius:10px; padding:1rem; }
+    .bus-info { font-family:'Syne',sans-serif; font-size:1.2rem; font-weight:700; color:var(--orange); margin-bottom:.5rem; }
+    .route-path { font-size:.9rem; color:var(--muted); }
+    .empty { color:var(--muted); text-align:center; padding:2rem; }
+
+    /* Autocomplete Styles */
+    .autocomplete-wrapper { position:relative; }
+    .autocomplete-dropdown { position:absolute; top:100%; left:0; right:0; background:var(--card); border:1px solid var(--border); border-top:none; border-radius:0 0 10px 10px; max-height:250px; overflow-y:auto; z-index:1000; display:none; box-shadow:0 4px 12px rgba(0,0,0,0.3); }
+    .autocomplete-dropdown.show { display:block; }
+    .autocomplete-item { padding:.75rem 1rem; cursor:pointer; transition:background .2s; font-size:.9rem; border-bottom:1px solid var(--border); }
+    .autocomplete-item:last-child { border-bottom:none; }
+    .autocomplete-item:hover { background:rgba(241,90,34,.1); color:var(--orange); }
+    .autocomplete-item.no-results { color:var(--muted); cursor:default; text-align:center; }
+    .autocomplete-item.no-results:hover { background:transparent; color:var(--muted); }
+  </style>
+</head>
+<body>
+<nav>
+  <a href="/" class="logo">PMPML <span>Smart</span></a>
+  <a href="/" class="back">← Back</a>
+</nav>
+<div class="container">
+  <h1>Trip <span>Planner</span></h1>
+  <p class="sub">Plan your journey with the best route options, including transfers if needed.</p>
+
+  <div class="form-group">
+    <label>From (Source)</label>
+    <div class="autocomplete-wrapper">
+      <input type="text" id="source" placeholder="e.g. Shivajinagar" autocomplete="off" />
+      <div class="autocomplete-dropdown" id="source-dropdown"></div>
+    </div>
+  </div>
+  <div class="form-group">
+    <label>To (Destination)</label>
+    <div class="autocomplete-wrapper">
+      <input type="text" id="destination" placeholder="e.g. Hadapsar" autocomplete="off" />
+      <div class="autocomplete-dropdown" id="destination-dropdown"></div>
+    </div>
+  </div>
+  <button onclick="planTrip()">🧭 Plan My Trip</button>
+
+  <div class="results" id="results"></div>
+</div>
+
+<script>
+// Autocomplete functionality
+let allStops = [];
+
+async function loadStops() {
+  try {
+    const res = await fetch('/api/stops');
+    const data = await res.json();
+    allStops = data.stops || [];
+  } catch(e) {
+    console.error('Failed to load stops:', e);
+  }
+}
+
+function setupAutocomplete(inputId, dropdownId) {
+  const input = document.getElementById(inputId);
+  const dropdown = document.getElementById(dropdownId);
+
+  input.addEventListener('input', function() {
+    const value = this.value.trim().toLowerCase();
+
+    if (!value) {
+      dropdown.classList.remove('show');
+      return;
+    }
+
+    const filtered = allStops.filter(stop =>
+      stop.toLowerCase().includes(value)
+    );
+
+    if (filtered.length === 0) {
+      dropdown.innerHTML = '<div class="autocomplete-item no-results">No stops found</div>';
+      dropdown.classList.add('show');
+      return;
+    }
+
+    dropdown.innerHTML = filtered.slice(0, 10).map(stop =>
+      `<div class="autocomplete-item" onclick="selectStop('${inputId}', '${dropdownId}', '${stop}')">${stop}</div>`
+    ).join('');
+    dropdown.classList.add('show');
+  });
+
+  input.addEventListener('focus', function() {
+    if (this.value.trim() && dropdown.innerHTML) {
+      dropdown.classList.add('show');
+    }
+  });
+
+  input.addEventListener('blur', function() {
+    setTimeout(() => dropdown.classList.remove('show'), 200);
+  });
+}
+
+function selectStop(inputId, dropdownId, stopName) {
+  document.getElementById(inputId).value = stopName;
+  document.getElementById(dropdownId).classList.remove('show');
+}
+
+async function planTrip() {
+  const source = document.getElementById('source').value.trim();
+  const destination = document.getElementById('destination').value.trim();
+  const resultsDiv = document.getElementById('results');
+
+  if (!source || !destination) {
+    resultsDiv.innerHTML = '<p class="empty">Please enter both source and destination.</p>';
+    return;
+  }
+
+  resultsDiv.innerHTML = '<p class="empty">Planning your trip...</p>';
+
+  try {
+    const res = await fetch(`/api/plan-trip?source=${encodeURIComponent(source)}&destination=${encodeURIComponent(destination)}`);
+    const data = await res.json();
+
+    if (!data.trips || data.trips.length === 0) {
+      resultsDiv.innerHTML = '<p class="empty">No routes found. Try different stops or check spelling.</p>';
+      return;
+    }
+
+    resultsDiv.innerHTML = `<h2>Found ${data.trips.length} route option(s)</h2>` + data.trips.map(trip => {
+      const route = trip.routes[0];
+      return `
+        <div class="trip-card">
+          <div class="trip-header">
+            <div class="trip-type">${trip.type === 'direct' ? '✓ Direct Route' : '↔ With Transfer'}</div>
+          </div>
+          <div class="trip-stats">
+            <span>⏱️ ~${trip.estimated_time_mins} mins</span>
+            <span>🚏 ${trip.total_stops} stops</span>
+            <span>🔄 ${trip.transfers} transfer(s)</span>
+          </div>
+          <div class="route-details">
+            <div class="bus-info">🚌 Bus ${route.bus_number}</div>
+            <div class="route-path">${route.route_name}</div>
+            <div style="margin-top:.8rem; font-size:.85rem; color:var(--muted);">
+              First bus: ${route.first_bus || 'N/A'} | Last bus: ${route.last_bus || 'N/A'} |
+              Frequency: ${route.frequency_mins || 'N/A'} mins
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch(e) {
+    resultsDiv.innerHTML = '<p class="empty">Error connecting to server.</p>';
+  }
+}
+
+document.addEventListener('keydown', e => { if(e.key==='Enter') planTrip(); });
+
+// Initialize autocomplete on page load
+document.addEventListener('DOMContentLoaded', async () => {
+  await loadStops();
+  setupAutocomplete('source', 'source-dropdown');
+  setupAutocomplete('destination', 'destination-dropdown');
+});
+</script>
+</body>
+</html>
+
